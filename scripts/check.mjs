@@ -24,6 +24,7 @@ const requiredShippedPaths = [
 export function detectSensitiveLeak(text) {
   const checks = [
     ['local file URL', /\bfile:\/\/[^\s"'<>)]*/i],
+    ['source-escaped UNC path', /(?:^|[^\\])\\\\\\\\[^\\/\s"]+\\\\[^\\/\s"]+/],
     ['UNC path', /(?:^|[^\\])\\\\[^\\/\s]+[\\/][^\\/\s]+/],
     ['absolute drive path', /(?:^|[^A-Za-z0-9])[A-Za-z]:[\\/][^\s"'<>)]*/],
     ['user home path', /(?:^|[^A-Za-z0-9])\/(?:Users|home)\/[^\s"'<>)]*/i],

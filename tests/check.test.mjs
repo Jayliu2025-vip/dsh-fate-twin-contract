@@ -87,6 +87,7 @@ test('sensitive leakage detector recognizes local paths and supported token fami
     'C:\\private\\secret.txt',
     'C:/private/secret.txt',
     '\\\\server\\share\\secret.txt',
+    JSON.stringify(String.raw`\\server\share\secret.txt`),
     'file:///C:/private/secret.txt',
     '/Users/alice/private/secret.txt',
     '/home/alice/private/secret.txt',

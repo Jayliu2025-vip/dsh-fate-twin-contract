@@ -32,7 +32,7 @@ test('package manifest declares the installable DSH package contract', async () 
     bugs: { url: 'https://github.com/Jayliu2025-vip/dsh-fate-twin-contract/issues' },
     homepage: 'https://github.com/Jayliu2025-vip/dsh-fate-twin-contract#readme',
     engines: { node: '>=22' },
-    dsh: { bundle: { patch: './cordis.patch.yml' }, client: { inject: [], platform: 'web', immediately: true } },
+    dsh: { bundle: { patch: './cordis.patch.yml' }, client: { inject: [], platform: 'web' } },
     devDependencies: { playwright: '1.62.1', sharp: '0.35.3' }
   };
   assert.deepEqual(pkg, expectedPackage);
@@ -50,7 +50,7 @@ test('package manifest declares the installable DSH package contract', async () 
   assert.equal(pkg.dsh.bundle.patch, './cordis.patch.yml');
   assert.deepEqual(pkg.dsh.client.inject, []);
   assert.equal(pkg.dsh.client.platform, 'web');
-  assert.equal(pkg.dsh.client.immediately, true);
+  assert.equal('immediately' in pkg.dsh.client, false);
   assert.equal(pkg.engines.node, '>=22');
   assert.deepEqual(pkg.repository, {
     type: 'git',
@@ -112,4 +112,10 @@ test('skin and Cordis manifests declare identity, wiring, and previews', async (
   const patch = await readFile(new URL('../cordis.patch.yml', import.meta.url), 'utf8');
   const patchContent = patch.replace(/\r\n?/g, '\n').split('\n').filter(line => !/^\s*(#|$)/.test(line)).join('\n');
   assert.equal(patchContent, '- insert:\n    - id: ui-skin-fate-twin-contract\n      name: \'dsh-fate-twin-contract\'');
+});
+
+test('host entry exposes a valid no-op Cordis plugin', async () => {
+  const namespace = await import('../lib/index.js');
+  const plugin = namespace.default ?? namespace;
+  assert.ok(typeof plugin === 'function' || typeof plugin?.apply === 'function');
 });

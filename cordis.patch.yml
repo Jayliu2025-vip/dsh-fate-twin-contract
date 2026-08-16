@@ -1,0 +1,4 @@
+# Unofficial Fate / Twin Contract skin for the DSH Web GUI.
+- insert:
+    - id: ui-skin-fate-twin-contract
+      name: 'dsh-fate-twin-contract'

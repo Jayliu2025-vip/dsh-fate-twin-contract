@@ -1,0 +1,21 @@
+{
+  "id": "fate-twin-contract",
+  "name": "赤钢契约 · 红 A × 凛",
+  "nameEn": "Twin Contract · Archer × Rin",
+  "author": "Jayliu2025-vip",
+  "tagline": "赤钢与宝石的双生契约 · 原创同人主视觉 · 昼夜双模式",
+  "description": "以红 A 与远坂凛为双主角的非官方 DeepSeek Harness Web 皮肤，使用原创同人插画、离线资源、亮暗双模式和克制动效。",
+  "tags": ["fate", "archer", "rin", "anime", "light", "dark", "offline"],
+  "accent": "#9f303b",
+  "bodyAttr": "data-dsh-fate-twin-contract",
+  "package": "dsh-fate-twin-contract",
+  "wiring": {
+    "id": "ui-skin-fate-twin-contract",
+    "bundleWired": false
+  },
+  "preview": {
+    "light": "assets/preview/light.webp",
+    "dark": "assets/preview/dark.webp"
+  },
+  "order": 50
+}

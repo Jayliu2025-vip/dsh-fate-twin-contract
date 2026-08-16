@@ -1,0 +1,70 @@
+{
+  "name": "dsh-fate-twin-contract",
+  "version": "0.1.0",
+  "description": "Unofficial Fate-inspired Archer × Rin skin for the DeepSeek Harness Web GUI",
+  "license": "MIT",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "assets/preview",
+    "skin.json",
+    "cordis.patch.yml",
+    "README.md",
+    "README.en.md",
+    "CHANGELOG.md",
+    "SECURITY.md",
+    "LICENSE",
+    "NOTICE.md"
+  ],
+  "scripts": {
+    "assets": "node scripts/optimize-assets.mjs",
+    "build": "node scripts/build-client.mjs",
+    "check": "node scripts/check.mjs",
+    "test:unit": "node --test tests/*.test.mjs",
+    "test:visual": "node tests/visual.mjs",
+    "preview": "node tests/visual.mjs --write-previews",
+    "test": "npm run build && npm run test:unit && npm run test:visual",
+    "pack:check": "npm pack --dry-run"
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "theme",
+    "skin",
+    "fate-stay-night",
+    "archer",
+    "tohsaka-rin"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Jayliu2025-vip/dsh-fate-twin-contract.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Jayliu2025-vip/dsh-fate-twin-contract/issues"
+  },
+  "homepage": "https://github.com/Jayliu2025-vip/dsh-fate-twin-contract#readme",
+  "engines": {
+    "node": ">=22"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "inject": [],
+      "platform": "web",
+      "immediately": true
+    }
+  },
+  "devDependencies": {
+    "playwright": "1.62.1",
+    "sharp": "0.35.3"
+  }
+}

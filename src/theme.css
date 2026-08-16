@@ -32,17 +32,17 @@ body[data-dsh-fate-twin-contract] {
   --dsw-alias-brand-primary: var(--fate-crimson);
   --dsw-alias-brand-text: var(--fate-crimson);
   --dsw-alias-button-info-fill: var(--fate-crimson);
-  --dsw-alias-button-info-fill-hover: var(--fate-ruby);
-  --dsw-alias-interactive-active: rgba(168, 58, 73, 0.18);
-  --dsw-alias-interactive-hover: rgba(168, 58, 73, 0.1);
-  --dsw-alias-interactive-hover-solid: #ead7d1;
+  --dsw-alias-button-info-hover: var(--fate-ruby);
+  --dsw-alias-interactive-bg-active: rgba(168, 58, 73, 0.18);
+  --dsw-alias-interactive-bg-hover: rgba(168, 58, 73, 0.1);
+  --dsw-alias-interactive-bg-hover-solid: #ead7d1;
   --dsw-alias-label-primary: var(--fate-text);
   --dsw-alias-label-secondary: var(--fate-muted);
   --dsw-alias-label-tertiary: #887879;
   --dsw-alias-label-caption: #9a8988;
-  --dsw-alias-input-major: var(--fate-layer-2);
-  --dsw-alias-selector: rgba(168, 58, 73, 0.14);
-  --dsw-alias-sidebar-fill: rgba(247, 241, 232, 0.9);
+  --dsw-specific-input-major: var(--fate-layer-2);
+  --dsw-specific-selector: rgba(168, 58, 73, 0.14);
+  --dsw-specific-sidebar-fill: rgba(247, 241, 232, 0.9);
 
   min-height: 100vh;
   color: var(--fate-text);
@@ -92,17 +92,17 @@ body[data-dsh-fate-twin-contract][data-ds-dark-theme] {
   --dsw-alias-brand-primary: var(--fate-ruby);
   --dsw-alias-brand-text: #e0666b;
   --dsw-alias-button-info-fill: var(--fate-crimson);
-  --dsw-alias-button-info-fill-hover: var(--fate-ruby);
-  --dsw-alias-interactive-active: rgba(198, 75, 82, 0.24);
-  --dsw-alias-interactive-hover: rgba(198, 75, 82, 0.14);
-  --dsw-alias-interactive-hover-solid: #34272c;
+  --dsw-alias-button-info-hover: var(--fate-ruby);
+  --dsw-alias-interactive-bg-active: rgba(198, 75, 82, 0.24);
+  --dsw-alias-interactive-bg-hover: rgba(198, 75, 82, 0.14);
+  --dsw-alias-interactive-bg-hover-solid: #34272c;
   --dsw-alias-label-primary: var(--fate-text);
   --dsw-alias-label-secondary: var(--fate-muted);
   --dsw-alias-label-tertiary: #948b87;
   --dsw-alias-label-caption: #817a77;
-  --dsw-alias-input-major: var(--fate-layer-2);
-  --dsw-alias-selector: rgba(198, 75, 82, 0.2);
-  --dsw-alias-sidebar-fill: rgba(21, 26, 33, 0.9);
+  --dsw-specific-input-major: var(--fate-layer-2);
+  --dsw-specific-selector: rgba(198, 75, 82, 0.2);
+  --dsw-specific-sidebar-fill: rgba(21, 26, 33, 0.9);
 
   color-scheme: dark;
 }
@@ -121,7 +121,7 @@ body[data-dsh-fate-twin-contract] :focus-visible {
 body[data-dsh-fate-twin-contract] :is([data-pane="sidebar"], [class$="_sidebarCol"]) {
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--fate-crimson) 8%, transparent), transparent 28%),
-    var(--dsw-alias-sidebar-fill);
+    var(--dsw-specific-sidebar-fill);
   border-right: 1px solid color-mix(in srgb, var(--fate-gold) 64%, var(--fate-border));
   box-shadow: inset -1px 0 0 color-mix(in srgb, var(--fate-crimson) 18%, transparent);
   backdrop-filter: blur(14px) saturate(108%);
@@ -260,7 +260,7 @@ body[data-dsh-fate-twin-contract] *::-webkit-scrollbar-thumb:hover {
     background-image: none;
   }
 
-  body[data-dsh-fate-twin-contract] :is([data-pane="sidebar"], [class$="_sidebarCol"], [data-pane="details"], [class$="_detailsCol"]) {
+  body[data-dsh-fate-twin-contract] :is([data-pane="sidebar"], [class$="_sidebarCol"], [data-pane="conversation"], [class$="_centerCol"], [data-conversation-scroll], [data-pane="details"], [class$="_detailsCol"]) {
     backdrop-filter: none;
   }
 }

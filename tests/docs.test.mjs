@@ -78,7 +78,8 @@ test('license and notice keep code rights separate from original generated fan a
     read('NOTICE.md'),
   ]);
 
-  assert.ok(license.startsWith('MIT License\n'));
+  const normalizedLicense = license.replace(/\r\n?/g, '\n');
+  assert.ok(normalizedLicense.startsWith('MIT License\n'));
   assert.match(license, /Copyright \(c\) 2026 Jayliu2025-vip/);
   assert.match(license, /Permission is hereby granted, free of charge/);
   assert.match(license, /THE SOFTWARE IS PROVIDED "AS IS"/);
@@ -108,6 +109,10 @@ test('license and notice keep code rights separate from original generated fan a
   assert.doesNotMatch(
     notice,
     /images under[^.]*assets\/source[^.]*assets\/runtime[^.]*assets\/preview[^.]*original generated fan artwork/i,
+  );
+  assert.match(
+    notice,
+    /package metadata points to this NOTICE because the archive contains both MIT-licensed code and authored CSS and excluded visual assets/i,
   );
   assert.match(notice, /only as part of (?:an )?(?:unchanged or modified )?plugin/i);
   assert.match(notice, /not (?:be )?extract(?:ed)? or sell|must not be extracted or sold/i);
@@ -149,16 +154,19 @@ test('changelog and release notes describe the dated v0.1.0 public release', asy
   assert.ok(releaseNotes.includes(installCommand));
 });
 
-test('CI uses read-only permissions and runs the complete verification pipeline', async () => {
-  const text = await read('.github/workflows/ci.yml');
+test('CI uses pinned read-only actions and runs the complete verification pipeline', async () => {
+  const [text, attributes] = await Promise.all([
+    read('.github/workflows/ci.yml'),
+    read('.gitattributes'),
+  ]);
 
   assert.match(text, /^name:\s*ci\s*$/m);
   assert.match(text, /^\s*push:\s*$/m);
   assert.match(text, /^\s*pull_request:\s*$/m);
   assert.match(text, /^\s*contents:\s*read\s*$/m);
   assert.match(text, /runs-on:\s*ubuntu-latest/);
-  assert.match(text, /actions\/checkout@v4/);
-  assert.match(text, /actions\/setup-node@v4/);
+  assert.match(text, /actions\/checkout@11d5960a326750d5838078e36cf38b85af677262\s+# v4\.4\.0/);
+  assert.match(text, /actions\/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020\s+# v4\.4\.0/);
   assert.match(text, /node-version:\s*22/);
   assert.match(text, /cache:\s*npm/);
   for (const command of [
@@ -172,8 +180,24 @@ test('CI uses read-only permissions and runs the complete verification pipeline'
   ]) {
     assert.ok(text.includes(command), `CI is missing ${command}`);
   }
-  assert.match(text, /actions\/upload-artifact@v4/);
+  assert.match(text, /actions\/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02\s+# v4\.6\.2/);
   assert.match(text, /if:\s*always\(\)/);
   assert.match(text, /if-no-files-found:\s*ignore/);
   assert.doesNotMatch(text, /^\s*contents:\s*write\s*$/m);
+
+  for (const rule of [
+    '* text=auto eol=lf',
+    '*.js text eol=lf',
+    '*.mjs text eol=lf',
+    '*.css text eol=lf',
+    '*.json text eol=lf',
+    '*.yml text eol=lf',
+    '*.yaml text eol=lf',
+    '*.md text eol=lf',
+    'LICENSE text eol=lf',
+    '*.png -text',
+    '*.webp -text',
+  ]) {
+    assert.ok(attributes.includes(rule), `.gitattributes is missing ${rule}`);
+  }
 });

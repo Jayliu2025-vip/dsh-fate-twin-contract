@@ -210,6 +210,7 @@ test('package integrity checker accepts the built offline skin package', async (
 
 test('release integrity gate distinguishes repository-only files from packed files', () => {
   assert.deepEqual(integrity.requiredRepositoryPaths, [
+    '.gitattributes',
     '.github/workflows/ci.yml',
     'docs/release-notes/v0.1.0.md',
   ]);
@@ -228,4 +229,60 @@ test('release integrity gate distinguishes repository-only files from packed fil
     'LICENSE',
     'NOTICE.md',
   ]);
+});
+
+test('exact packed path validation rejects an unexpected, duplicate, or missing file', () => {
+  const expected = ['package.json', 'lib/client.js'];
+
+  assert.doesNotThrow(() => integrity.assertExactPackedPaths(
+    ['lib/client.js', 'package.json'],
+    expected,
+    'fixture metadata',
+  ));
+  assert.throws(
+    () => integrity.assertExactPackedPaths(
+      ['package.json', 'lib/client.js', 'lib/extra.js'],
+      expected,
+      'fixture metadata',
+    ),
+    /unexpected.*lib\/extra\.js/i,
+  );
+  assert.throws(
+    () => integrity.assertExactPackedPaths(
+      ['package.json', 'package.json', 'lib/client.js'],
+      expected,
+      'fixture metadata',
+    ),
+    /duplicate.*package\.json/i,
+  );
+  assert.throws(
+    () => integrity.assertExactPackedPaths(
+      ['package.json'],
+      expected,
+      'fixture metadata',
+    ),
+    /missing.*lib\/client\.js/i,
+  );
+});
+
+test('packed text detection covers future source maps, markup, styles, and legal files', () => {
+  for (const file of [
+    'lib/client.js.map',
+    'assets/icon.svg',
+    'theme.css',
+    'index.html',
+    'feed.xml',
+    'LICENSE',
+    'README',
+    'CHANGELOG',
+    'CHANGES',
+    'HISTORY',
+    'NOTICE',
+    'COPYING',
+  ]) {
+    assert.equal(integrity.isPackedTextPath?.(file), true, `${file} should be scanned as text`);
+  }
+  for (const file of ['assets/preview.webp', 'image.png', 'font.woff2']) {
+    assert.equal(integrity.isPackedTextPath?.(file), false, `${file} should remain binary`);
+  }
 });

@@ -14,6 +14,7 @@ const root = path.resolve(path.dirname(scriptPath), '..');
 const maxRuntimeAssetBytes = 700 * 1024;
 const maxUnpackedBytes = 3 * 1024 * 1024;
 export const requiredRepositoryPaths = [
+  '.gitattributes',
   '.github/workflows/ci.yml',
   'docs/release-notes/v0.1.0.md',
 ];
@@ -277,11 +278,41 @@ function normalizePackJsonPath(filePath) {
   return segments.join('/');
 }
 
-function isPackedTextPath(filePath) {
+export function assertExactPackedPaths(actualPaths, expectedPaths, label = 'packed files') {
+  const expected = new Set(expectedPaths);
+  assert.equal(expected.size, expectedPaths.length, `${label} expected allowlist contains duplicates`);
+
+  const actual = new Set();
+  for (const filePath of actualPaths) {
+    assert.ok(!actual.has(filePath), `${label} contains duplicate ${filePath}`);
+    actual.add(filePath);
+    assert.ok(expected.has(filePath), `${label} contains unexpected ${filePath}`);
+  }
+
+  for (const filePath of expectedPaths) {
+    assert.ok(actual.has(filePath), `${label} is missing ${filePath}`);
+  }
+}
+
+export function isPackedTextPath(filePath) {
   const extension = path.posix.extname(filePath).toLowerCase();
   const basename = path.posix.basename(filePath);
-  return ['.js', '.json', '.yml', '.yaml', '.md', '.txt'].includes(extension)
-    || /^(?:licen[cs]e|copying|notice)(?:[.-]|$)/i.test(basename);
+  return [
+    '.js',
+    '.mjs',
+    '.json',
+    '.yml',
+    '.yaml',
+    '.md',
+    '.txt',
+    '.map',
+    '.svg',
+    '.css',
+    '.html',
+    '.htm',
+    '.xml',
+  ].includes(extension)
+    || /^(?:licen[cs]e|copying|notice|readme|changelog|changes|history)(?:[.-]|$)/i.test(basename);
 }
 
 function sha256(bytes) {
@@ -313,6 +344,7 @@ export async function main() {
   const skin = JSON.parse(skinText);
 
   assert.equal(pkg.name, skin.package, 'package.json name must match skin.json package');
+  assert.equal(pkg.license, 'SEE LICENSE IN NOTICE.md', 'package license must point to mixed terms');
   assert.equal(pkg.dsh?.bundle?.patch, './cordis.patch.yml', 'DSH patch path must be stable');
   assertCordisInsertion(patch, pkg.name, skin.wiring.id);
   await Promise.all(
@@ -337,19 +369,16 @@ export async function main() {
     assert.ok(pack.unpackedSize <= maxUnpackedBytes, `package exceeds 3 MiB (${pack.unpackedSize} bytes)`);
 
     assert.ok(Array.isArray(pack.files), 'npm pack must report files');
-    const packFilePaths = new Set(pack.files.map((file) => normalizePackJsonPath(file.path)));
-    for (const requiredPath of requiredPackedPaths) {
-      assert.ok(packFilePaths.has(requiredPath), `npm pack metadata is missing ${requiredPath}`);
-    }
+    const normalizedPackPaths = pack.files.map((file) => normalizePackJsonPath(file.path));
+    assertExactPackedPaths(normalizedPackPaths, requiredPackedPaths, 'npm pack metadata');
+    const packFilePaths = new Set(normalizedPackPaths);
 
     assert.ok(typeof pack.filename === 'string' && pack.filename.length > 0, 'npm pack must report filename');
     assert.equal(path.basename(pack.filename), pack.filename, 'npm pack returned an unsafe filename');
     const archivePath = path.resolve(packDirectory, pack.filename);
     assert.equal(path.dirname(archivePath), packDirectory, 'npm pack archive escaped its destination');
     const archiveEntries = parseNpmPackArchive(await readFile(archivePath));
-    for (const requiredPath of requiredPackedPaths) {
-      assert.ok(archiveEntries.has(requiredPath), `packed archive is missing ${requiredPath}`);
-    }
+    assertExactPackedPaths([...archiveEntries.keys()], requiredPackedPaths, 'packed archive');
 
     const packedBundle = archiveEntries.get('lib/client.js');
     assert.ok(packedBundle.equals(rootBundle), 'packed client bundle differs from the built root bundle');

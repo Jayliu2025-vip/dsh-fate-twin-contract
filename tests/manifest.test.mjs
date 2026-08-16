@@ -12,7 +12,7 @@ test('package manifest declares the installable DSH package contract', async () 
     name: 'dsh-fate-twin-contract',
     version: '0.1.0',
     description: 'Unofficial Fate-inspired Archer × Rin skin for the DeepSeek Harness Web GUI',
-    license: 'MIT',
+    license: 'SEE LICENSE IN NOTICE.md',
     type: 'module',
     main: 'lib/index.js',
     exports: { '.': './lib/index.js', './client': './lib/client.js', './package.json': './package.json' },
@@ -40,7 +40,8 @@ test('package manifest declares the installable DSH package contract', async () 
   assert.equal(pkg.name, 'dsh-fate-twin-contract');
   assert.equal(pkg.version, '0.1.0');
   assert.equal(pkg.description, 'Unofficial Fate-inspired Archer × Rin skin for the DeepSeek Harness Web GUI');
-  assert.equal(pkg.license, 'MIT');
+  assert.equal(pkg.license, 'SEE LICENSE IN NOTICE.md');
+  assert.equal(lock.packages[''].license, 'SEE LICENSE IN NOTICE.md');
   assert.equal(pkg.type, 'module');
   assert.equal(pkg.main, 'lib/index.js');
   assert.deepEqual(pkg.exports['.'], './lib/index.js');

@@ -2,7 +2,7 @@
   "name": "dsh-fate-twin-contract",
   "version": "0.1.0",
   "description": "Unofficial Fate-inspired Archer × Rin skin for the DeepSeek Harness Web GUI",
-  "license": "MIT",
+  "license": "SEE LICENSE IN NOTICE.md",
   "type": "module",
   "main": "lib/index.js",
   "exports": {

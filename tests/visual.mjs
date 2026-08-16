@@ -34,6 +34,17 @@ async function waitForStableRender(page) {
   });
 }
 
+function watchPageIssues(page) {
+  const issues = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error') issues.push(`console.error: ${message.text()}`);
+  });
+  page.on('pageerror', (error) => {
+    issues.push(`pageerror: ${error.message}`);
+  });
+  return (label) => assert.deepEqual(issues, [], `${label} page must not emit runtime errors`);
+}
+
 async function installPlugin(
   page,
   bundle,
@@ -233,6 +244,7 @@ async function saveBodyScreenshot(page, destination, options) {
 
 async function runDesktop(browser, fixture, bundle, mode) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const assertNoPageIssues = watchPageIssues(page);
   try {
     await page.setContent(fixture, { waitUntil: 'load' });
     await installPlugin(page, bundle, {
@@ -248,6 +260,7 @@ async function runDesktop(browser, fixture, bundle, mode) {
     });
     await disposePlugin(page);
     await assertDisposed(page, mode);
+    assertNoPageIssues(mode);
   } finally {
     await page.close();
   }
@@ -258,6 +271,7 @@ async function runMobile(browser, fixture, bundle) {
     viewport: { width: 390, height: 844 },
     reducedMotion: 'reduce',
   });
+  const assertNoPageIssues = watchPageIssues(page);
   try {
     await page.setContent(fixture, { waitUntil: 'load' });
     await installPlugin(page, bundle);
@@ -284,6 +298,106 @@ async function runMobile(browser, fixture, bundle) {
     });
     await disposePlugin(page);
     await assertDisposed(page, 'mobile');
+    assertNoPageIssues('mobile');
+  } finally {
+    await page.close();
+  }
+}
+
+async function runTablet(browser, fixture, bundle) {
+  const page = await browser.newPage({ viewport: { width: 900, height: 800 } });
+  const assertNoPageIssues = watchPageIssues(page);
+  try {
+    await page.setContent(fixture, { waitUntil: 'load' });
+    await installPlugin(page, bundle, { dark: true, fallbackOnly: true });
+    await assertDesktop(page, 'dark');
+
+    const state = await page.evaluate(() => {
+      const body = getComputedStyle(document.body);
+      const centerElement = document.querySelector('.fixtureCenter');
+      const conversationElement = document.querySelector('.conversation');
+      const textElement = document.querySelector('.message p');
+      const codeElement = document.querySelector('pre');
+      const center = centerElement.getBoundingClientRect();
+      const conversation = conversationElement.getBoundingClientRect();
+      const text = textElement.getBoundingClientRect();
+      const code = codeElement.getBoundingClientRect();
+      const textStyle = getComputedStyle(textElement);
+      const codeStyle = getComputedStyle(codeElement);
+      return {
+        backgroundImage: body.backgroundImage,
+        backgroundSize: body.backgroundSize,
+        brand: body.getPropertyValue('--dsw-alias-brand-primary').trim().toLowerCase(),
+        noHorizontalOverflow: document.documentElement.scrollWidth <= window.innerWidth,
+        viewportWidth: window.innerWidth,
+        center: { left: center.left, right: center.right, width: center.width },
+        conversation: {
+          left: conversation.left,
+          right: conversation.right,
+          width: conversation.width,
+        },
+        text: { left: text.left, right: text.right, width: text.width },
+        code: { left: code.left, right: code.right, width: code.width },
+        textFontSize: Number.parseFloat(textStyle.fontSize),
+        textLineHeight: Number.parseFloat(textStyle.lineHeight),
+        codeFontSize: Number.parseFloat(codeStyle.fontSize),
+        codeLineHeight: Number.parseFloat(codeStyle.lineHeight),
+        codeOverflowX: codeStyle.overflowX,
+        codeBackgroundColor: codeStyle.backgroundColor,
+      };
+    });
+
+    assert.ok(
+      state.backgroundImage.includes('data:image/webp;base64'),
+      'tablet wallpaper must remain embedded',
+    );
+    assert.deepEqual(
+      state.backgroundSize.split(',').map((value) => value.trim()),
+      ['cover', 'auto 100%'],
+      'tablet must use the medium-width two-layer background sizing',
+    );
+    assert.equal(state.brand, '#c64b52', 'tablet dark route must retain the dark brand token');
+    assert.equal(state.noHorizontalOverflow, true, 'tablet page must not overflow horizontally');
+    assert.ok(
+      state.center.left >= 0 && state.center.right <= state.viewportWidth,
+      'tablet center pane must fit the viewport',
+    );
+    assert.ok(state.center.width >= 300, 'tablet center pane must preserve a usable reading width');
+    assert.ok(
+      state.conversation.left >= state.center.left && state.conversation.right <= state.center.right,
+      'tablet conversation must stay within the center pane',
+    );
+    assert.ok(
+      state.text.left >= state.conversation.left
+        && state.text.right <= state.conversation.right
+        && state.text.width >= 180,
+      'tablet message text must stay within a readable conversation column',
+    );
+    assert.ok(
+      state.code.left >= state.conversation.left
+        && state.code.right <= state.conversation.right
+        && state.code.width >= 180,
+      'tablet code block must stay within a readable conversation column',
+    );
+    assert.ok(
+      state.textFontSize >= 13 && state.textLineHeight >= state.textFontSize * 1.4,
+      'tablet text must remain readable',
+    );
+    assert.ok(
+      state.codeFontSize >= 12 && state.codeLineHeight >= state.codeFontSize * 1.4,
+      'tablet code must remain readable',
+    );
+    assert.equal(state.codeOverflowX, 'auto', 'tablet code must contain long lines with local scrolling');
+    assert.notEqual(state.codeBackgroundColor, 'rgba(0, 0, 0, 0)', 'tablet code surface must remain opaque');
+
+    await assertVisibleKeyboardFocus(page, 'tablet dark fallback');
+    await saveBodyScreenshot(page, path.join(testResultsDirectory, 'tablet.webp'), {
+      quality: 84,
+      effort: 5,
+    });
+    await disposePlugin(page);
+    await assertDisposed(page, 'tablet dark fallback');
+    assertNoPageIssues('tablet dark fallback');
   } finally {
     await page.close();
   }
@@ -294,6 +408,7 @@ async function runForcedColors(browser, fixture, bundle) {
     viewport: { width: 1280, height: 800 },
     forcedColors: 'active',
   });
+  const assertNoPageIssues = watchPageIssues(page);
   try {
     await page.setContent(fixture, { waitUntil: 'load' });
     await installPlugin(page, bundle);
@@ -316,6 +431,7 @@ async function runForcedColors(browser, fixture, bundle) {
     assert.ok(state.paneBackdrops.every((backdrop) => backdrop === 'none'));
     await disposePlugin(page);
     await assertDisposed(page, 'forced colors');
+    assertNoPageIssues('forced colors');
   } finally {
     await page.close();
   }
@@ -345,6 +461,7 @@ const browser = await chromium.launch({ headless: true });
 try {
   await runDesktop(browser, fixture, bundle, 'light');
   await runDesktop(browser, fixture, bundle, 'dark');
+  await runTablet(browser, fixture, bundle);
   await runMobile(browser, fixture, bundle);
   await runForcedColors(browser, fixture, bundle);
   if (writePreviews) await assertReleasePreviewSet();

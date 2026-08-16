@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -12,9 +12,10 @@ const root = path.resolve(testDirectory, '..');
 const fixturePath = path.join(testDirectory, 'fixture', 'index.html');
 const bundlePath = path.join(root, 'lib', 'client.js');
 const writePreviews = process.argv.includes('--write-previews');
+const testResultsDirectory = path.join(root, 'test-results');
 const outputDirectory = writePreviews
   ? path.join(root, 'assets', 'preview')
-  : path.join(root, 'test-results');
+  : testResultsDirectory;
 
 function fromRoot(filePath) {
   return path.relative(root, filePath).split(path.sep).join('/');
@@ -277,7 +278,7 @@ async function runMobile(browser, fixture, bundle) {
     assert.equal(state.backgroundImage, 'none', 'mobile background art must be disabled');
     assert.equal(state.noHorizontalOverflow, true, 'mobile fixture must not overflow horizontally');
     assert.ok(state.maxAnimationSeconds <= 0.01, 'reduced-motion indicator animation must be near zero');
-    await saveBodyScreenshot(page, path.join(outputDirectory, 'mobile.webp'), {
+    await saveBodyScreenshot(page, path.join(testResultsDirectory, 'mobile.webp'), {
       quality: 80,
       effort: 5,
     });
@@ -320,11 +321,25 @@ async function runForcedColors(browser, fixture, bundle) {
   }
 }
 
+async function assertReleasePreviewSet() {
+  const previewDirectory = path.join(root, 'assets', 'preview');
+  const webps = (await readdir(previewDirectory, { withFileTypes: true }))
+    .filter((entry) => entry.isFile() && path.extname(entry.name).toLowerCase() === '.webp')
+    .map((entry) => entry.name)
+    .sort();
+  assert.deepEqual(
+    webps,
+    ['dark.webp', 'light.webp'],
+    'release preview directory must contain exactly the light and dark WebPs',
+  );
+}
+
 const [fixture, bundle] = await Promise.all([
   readFile(fixturePath, 'utf8'),
   readFile(bundlePath, 'utf8'),
 ]);
 await mkdir(outputDirectory, { recursive: true });
+if (writePreviews) await mkdir(testResultsDirectory, { recursive: true });
 
 const browser = await chromium.launch({ headless: true });
 try {
@@ -332,7 +347,9 @@ try {
   await runDesktop(browser, fixture, bundle, 'dark');
   await runMobile(browser, fixture, bundle);
   await runForcedColors(browser, fixture, bundle);
-  console.log(`visual checks passed; screenshots: ${fromRoot(outputDirectory)}`);
+  if (writePreviews) await assertReleasePreviewSet();
+  const mobileSuffix = writePreviews ? `; mobile: ${fromRoot(path.join(testResultsDirectory, 'mobile.webp'))}` : '';
+  console.log(`visual checks passed; screenshots: ${fromRoot(outputDirectory)}${mobileSuffix}`);
   console.log(`chromium ${browser.version()}`);
 } finally {
   await browser.close();

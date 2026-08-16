@@ -4,6 +4,7 @@ body[data-dsh-fate-twin-contract] {
   --fate-canvas: #eee5d8;
   --fate-layer-1: rgba(247, 241, 232, 0.93);
   --fate-layer-2: rgba(255, 250, 243, 0.96);
+  --fate-edge-layer: rgba(247, 241, 232, 0.62);
   --fate-code-bg: #f7f1e8;
   --fate-border: #d2c0aa;
   --fate-crimson: #862b3c;
@@ -63,6 +64,7 @@ body[data-dsh-fate-twin-contract][data-ds-dark-theme] {
   --fate-canvas: #0d1117;
   --fate-layer-1: rgba(21, 26, 33, 0.92);
   --fate-layer-2: rgba(32, 38, 46, 0.96);
+  --fate-edge-layer: rgba(21, 26, 33, 0.64);
   --fate-code-bg: #151a21;
   --fate-border: #3b414b;
   --fate-crimson: #9f303b;
@@ -121,10 +123,10 @@ body[data-dsh-fate-twin-contract] :focus-visible {
 body[data-dsh-fate-twin-contract] :is([data-pane="sidebar"], [class$="_sidebarCol"]) {
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--fate-crimson) 8%, transparent), transparent 28%),
-    var(--dsw-specific-sidebar-fill);
+    var(--fate-edge-layer);
   border-right: 1px solid color-mix(in srgb, var(--fate-gold) 64%, var(--fate-border));
   box-shadow: inset -1px 0 0 color-mix(in srgb, var(--fate-crimson) 18%, transparent);
-  backdrop-filter: blur(14px) saturate(108%);
+  backdrop-filter: blur(5px) saturate(104%);
 }
 
 body[data-dsh-fate-twin-contract] :is([data-pane="conversation"], [class$="_centerCol"], [data-conversation-scroll]) {
@@ -136,10 +138,10 @@ body[data-dsh-fate-twin-contract] :is([data-pane="conversation"], [class$="_cent
 body[data-dsh-fate-twin-contract] :is([data-pane="details"], [class$="_detailsCol"]) {
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--fate-gold) 7%, transparent), transparent 32%),
-    var(--fate-layer-1);
+    var(--fate-edge-layer);
   border-left: 1px solid color-mix(in srgb, var(--fate-gold) 56%, var(--fate-border));
   box-shadow: inset 1px 0 0 color-mix(in srgb, var(--fate-crimson) 14%, transparent);
-  backdrop-filter: blur(14px) saturate(108%);
+  backdrop-filter: blur(5px) saturate(104%);
 }
 
 body[data-dsh-fate-twin-contract] :is([data-session-row], [data-tree-row], [role="treeitem"], [class*="_sessionRow"], [class*="_treeRow"]) {

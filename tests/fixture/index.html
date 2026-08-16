@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>DeepSeek Harness</title>
+    <style>
+      * { box-sizing: border-box; }
+      html, body { margin: 0; min-width: 0; min-height: 100%; }
+      body {
+        font-family: Inter, "Segoe UI", "Microsoft YaHei", sans-serif;
+        color: var(--dsw-alias-label-primary, #292326);
+        background: var(--dsw-alias-bg-base, #eee5d8);
+      }
+      button, textarea { font: inherit; }
+      button { color: inherit; }
+      .app {
+        display: grid;
+        grid-template-columns: 260px minmax(0, 1fr) 260px;
+        width: 100%;
+        min-height: 100vh;
+      }
+      ._sidebarCol, .centerCol, .detailsCol { min-width: 0; min-height: 100vh; }
+      ._sidebarCol, .detailsCol { padding: 24px 18px; }
+      ._sidebarCol { display: flex; flex-direction: column; gap: 24px; }
+      .brand { display: flex; align-items: center; gap: 12px; }
+      .brandMark {
+        display: grid;
+        place-items: center;
+        width: 36px;
+        height: 36px;
+        color: white;
+        background: var(--dsw-alias-brand-primary, #862b3c);
+        border-radius: 10px 3px 10px 3px;
+        font-weight: 800;
+      }
+      .eyebrow {
+        margin: 0 0 3px;
+        color: var(--dsw-alias-brand-text, #862b3c);
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: .16em;
+        text-transform: uppercase;
+      }
+      h1 { margin: 0; font-size: 17px; line-height: 1.2; }
+      .newSession {
+        width: 100%;
+        padding: 10px 12px;
+        color: white;
+        background: var(--dsw-alias-button-info-fill, #862b3c);
+        border: 0;
+        border-radius: 9px;
+        text-align: left;
+      }
+      .navLabel, .sectionLabel {
+        margin: 0 0 8px;
+        color: var(--dsw-alias-label-caption, #79686c);
+        font-size: 11px;
+        font-weight: 750;
+        letter-spacing: .08em;
+      }
+      .sessionList, .tree { display: grid; gap: 5px; }
+      [data-session-row], [data-tree-row] {
+        padding: 9px 10px;
+        border-radius: 7px;
+        color: var(--dsw-alias-label-secondary, #6f6263);
+        font-size: 13px;
+      }
+      [data-session-row][aria-selected="true"] {
+        color: var(--dsw-alias-label-primary, #292326);
+        font-weight: 700;
+      }
+      .sidebarFooter {
+        margin-top: auto;
+        padding-top: 18px;
+        border-top: 1px solid var(--dsw-alias-border-l1, #d2c0aa);
+        color: var(--dsw-alias-label-caption, #79686c);
+        font-size: 12px;
+      }
+      .centerCol {
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        max-height: 100vh;
+      }
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 64px;
+        padding: 0 28px;
+        border-bottom: 1px solid var(--dsw-alias-border-l1, #d2c0aa);
+      }
+      .topbarTitle { font-size: 14px; font-weight: 750; }
+      .modelBadge {
+        padding: 5px 9px;
+        color: var(--dsw-alias-label-secondary, #6f6263);
+        border: 1px solid var(--dsw-alias-border-l2, #d2c0aa);
+        border-radius: 999px;
+        font-size: 11px;
+      }
+      .conversation {
+        overflow: auto;
+        padding: 34px clamp(24px, 5vw, 74px) 22px;
+      }
+      .thread { max-width: 760px; margin: 0 auto; }
+      .message { display: grid; grid-template-columns: 30px 1fr; gap: 12px; margin-bottom: 25px; }
+      .avatar {
+        display: grid;
+        place-items: center;
+        width: 30px;
+        height: 30px;
+        border: 1px solid var(--dsw-alias-border-l2, #d2c0aa);
+        border-radius: 8px;
+        color: var(--dsw-alias-brand-text, #862b3c);
+        font-size: 12px;
+        font-weight: 800;
+      }
+      .messageMeta { margin: 1px 0 7px; font-size: 12px; font-weight: 750; }
+      .message p { margin: 0; line-height: 1.75; font-size: 14px; }
+      pre { margin: 13px 0 0; padding: 15px 17px; border-radius: 10px; overflow: auto; font-size: 12px; line-height: 1.6; }
+      code { font-family: "Cascadia Code", Consolas, monospace; }
+      .statusCard {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        width: fit-content;
+        margin: -8px 0 22px 42px;
+        padding: 8px 11px;
+        color: var(--dsw-alias-label-secondary, #6f6263);
+        background: var(--dsw-alias-bg-layer-2, #fffaf3);
+        border: 1px solid var(--dsw-alias-border-l1, #d2c0aa);
+        border-radius: 8px;
+        font-size: 12px;
+      }
+      ._loadingIndicator {
+        width: 10px;
+        height: 10px;
+        background: var(--dsw-alias-brand-primary, #862b3c);
+        border-radius: 50%;
+      }
+      .composerWrap { padding: 12px clamp(24px, 5vw, 74px) 24px; }
+      [data-composer-card] {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: end;
+        gap: 12px;
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 13px;
+        border-radius: 14px;
+      }
+      textarea {
+        width: 100%;
+        min-width: 0;
+        min-height: 54px;
+        resize: none;
+        color: inherit;
+        background: transparent;
+        border: 0;
+        outline: 0;
+        line-height: 1.5;
+      }
+      .send {
+        width: 42px;
+        height: 42px;
+        border-radius: 11px;
+      }
+      .detailsCol { overflow: auto; }
+      .detailsTitle { margin: 1px 0 22px; font-size: 14px; }
+      .detailCard {
+        margin-bottom: 13px;
+        padding: 14px;
+        background: var(--dsw-alias-bg-layer-2, #fffaf3);
+        border: 1px solid var(--dsw-alias-border-l1, #d2c0aa);
+        border-radius: 10px;
+      }
+      .detailCard p { margin: 0; color: var(--dsw-alias-label-secondary, #6f6263); font-size: 12px; line-height: 1.65; }
+      .tree [data-tree-row] { padding: 7px 8px; }
+      .fileType { color: var(--dsw-alias-brand-text, #862b3c); font-weight: 750; }
+      @media (max-width: 800px) {
+        .app { grid-template-columns: minmax(0, 1fr); }
+        ._sidebarCol, .detailsCol { display: none; }
+        .centerCol { min-height: 100vh; max-height: none; }
+        .topbar { padding-inline: 18px; }
+        .conversation { padding: 24px 18px 16px; overflow: visible; }
+        .composerWrap { padding: 10px 18px 20px; }
+        .message { grid-template-columns: 26px minmax(0, 1fr); gap: 10px; }
+        .avatar { width: 26px; height: 26px; }
+        .statusCard { margin-left: 36px; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app">
+      <aside class="_sidebarCol" data-pane="sidebar">
+        <div class="brand">
+          <div class="brandMark" aria-hidden="true">T</div>
+          <div>
+            <p class="eyebrow">Fate / Twin Contract</p>
+            <h1>DeepSeek Harness</h1>
+          </div>
+        </div>
+        <button class="newSession" type="button">＋ 新建会话</button>
+        <nav aria-label="会话列表">
+          <p class="navLabel">最近会话</p>
+          <div class="sessionList">
+            <div data-session-row aria-selected="true">主题插件验证</div>
+            <div data-session-row>接口设计笔记</div>
+            <div data-session-row>本地测试清单</div>
+            <div data-session-row>发布准备</div>
+          </div>
+        </nav>
+        <div class="sidebarFooter">本地运行 · 无网络资源</div>
+      </aside>
+
+      <section class="centerCol" data-pane="conversation">
+        <header class="topbar">
+          <div class="topbarTitle">主题插件验证</div>
+          <div class="modelBadge">DeepSeek · 本地配置</div>
+        </header>
+        <div class="conversation" data-conversation-scroll>
+          <div class="thread">
+            <article class="message">
+              <div class="avatar" aria-hidden="true">你</div>
+              <div>
+                <div class="messageMeta">用户</div>
+                <p>请给出一个简洁的发布前检查函数，并说明它会验证哪些项目。</p>
+              </div>
+            </article>
+            <article class="message">
+              <div class="avatar" aria-hidden="true">D</div>
+              <div>
+                <div class="messageMeta">DeepSeek Harness</div>
+                <p>可以。这个示例只检查必要条件，并返回稳定、便于测试的结果。</p>
+                <pre><code>export function canRelease(state) {
+  return state.testsPassed
+    &amp;&amp; state.assetsOffline
+    &amp;&amp; state.packageReady;
+}</code></pre>
+              </div>
+            </article>
+            <div class="statusCard" aria-busy="true">
+              <span class="_loadingIndicator" role="progressbar" aria-label="正在检查"></span>
+              <span>正在完成本地检查…</span>
+            </div>
+            <article class="message">
+              <div class="avatar" aria-hidden="true">D</div>
+              <div>
+                <div class="messageMeta">检查摘要</div>
+                <p>清单覆盖测试、离线资源和包结构；界面状态不会改变底层行为。</p>
+              </div>
+            </article>
+          </div>
+        </div>
+        <div class="composerWrap">
+          <div data-composer-card>
+            <textarea aria-label="消息" placeholder="向 DeepSeek Harness 提问…"></textarea>
+            <button class="send" type="button" aria-label="发送消息">↑</button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="detailsCol" data-pane="details">
+        <p class="sectionLabel">工作区</p>
+        <h2 class="detailsTitle">上下文与文件</h2>
+        <section class="detailCard">
+          <p class="sectionLabel">当前任务</p>
+          <p>验证桌面、移动端和无障碍显示状态。</p>
+        </section>
+        <section class="detailCard">
+          <p class="sectionLabel">文件树</p>
+          <div class="tree" role="tree" aria-label="文件">
+            <div data-tree-row role="treeitem" aria-selected="true"><span class="fileType">CSS</span> theme.css</div>
+            <div data-tree-row role="treeitem"><span class="fileType">JS</span> client.js</div>
+            <div data-tree-row role="treeitem"><span class="fileType">JSON</span> skin.json</div>
+          </div>
+        </section>
+        <section class="detailCard">
+          <p class="sectionLabel">运行状态</p>
+          <p>作用域样式已启用<br>网络请求：0<br>资源：本地嵌入</p>
+        </section>
+      </aside>
+    </main>
+  </body>
+</html>

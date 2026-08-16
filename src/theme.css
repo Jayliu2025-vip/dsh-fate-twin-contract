@@ -38,8 +38,8 @@ body[data-dsh-fate-twin-contract] {
   --dsw-alias-interactive-bg-hover-solid: #ead7d1;
   --dsw-alias-label-primary: var(--fate-text);
   --dsw-alias-label-secondary: var(--fate-muted);
-  --dsw-alias-label-tertiary: #887879;
-  --dsw-alias-label-caption: #9a8988;
+  --dsw-alias-label-tertiary: #716165;
+  --dsw-alias-label-caption: #79686c;
   --dsw-specific-input-major: var(--fate-layer-2);
   --dsw-specific-selector: rgba(168, 58, 73, 0.14);
   --dsw-specific-sidebar-fill: rgba(247, 241, 232, 0.9);
@@ -98,8 +98,8 @@ body[data-dsh-fate-twin-contract][data-ds-dark-theme] {
   --dsw-alias-interactive-bg-hover-solid: #34272c;
   --dsw-alias-label-primary: var(--fate-text);
   --dsw-alias-label-secondary: var(--fate-muted);
-  --dsw-alias-label-tertiary: #948b87;
-  --dsw-alias-label-caption: #817a77;
+  --dsw-alias-label-tertiary: #aaa09b;
+  --dsw-alias-label-caption: #9f9692;
   --dsw-specific-input-major: var(--fate-layer-2);
   --dsw-specific-selector: rgba(198, 75, 82, 0.2);
   --dsw-specific-sidebar-fill: rgba(21, 26, 33, 0.9);
@@ -142,17 +142,17 @@ body[data-dsh-fate-twin-contract] :is([data-pane="details"], [class$="_detailsCo
   backdrop-filter: blur(14px) saturate(108%);
 }
 
-body[data-dsh-fate-twin-contract] :is([data-session-row], [data-tree-row], [role="treeitem"], [class*="_session"], [class*="_treeRow"]) {
+body[data-dsh-fate-twin-contract] :is([data-session-row], [data-tree-row], [role="treeitem"], [class*="_sessionRow"], [class*="_treeRow"]) {
   border-left: 2px solid transparent;
   transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
 }
 
-body[data-dsh-fate-twin-contract] :is([data-session-row], [data-tree-row], [role="treeitem"], [class*="_session"], [class*="_treeRow"]):hover {
+body[data-dsh-fate-twin-contract] :is([data-session-row], [data-tree-row], [role="treeitem"], [class*="_sessionRow"], [class*="_treeRow"]):hover {
   background: color-mix(in srgb, var(--fate-ruby) 10%, transparent);
   border-left-color: color-mix(in srgb, var(--fate-gold) 68%, transparent);
 }
 
-body[data-dsh-fate-twin-contract] :is([data-session-row], [data-tree-row], [role="treeitem"], [class*="_session"], [class*="_treeRow"]):is([aria-selected="true"], [class*="_selected"]) {
+body[data-dsh-fate-twin-contract] :is([data-session-row], [data-tree-row], [role="treeitem"], [class*="_sessionRow"], [class*="_treeRow"]):is([aria-selected="true"], [class*="_selected"]) {
   background: color-mix(in srgb, var(--fate-ruby) 17%, var(--fate-layer-1));
   border-left-color: var(--fate-gold);
   box-shadow: inset 3px 0 8px color-mix(in srgb, var(--fate-crimson) 24%, transparent);
@@ -175,7 +175,7 @@ body[data-dsh-fate-twin-contract] [data-composer-card] button:is([aria-label="�
   box-shadow: 0 3px 10px color-mix(in srgb, var(--fate-crimson) 26%, transparent);
 }
 
-body[data-dsh-fate-twin-contract] [data-composer-card] button:is([aria-label="发送消息"], [aria-label="Send message"])::before {
+body[data-dsh-fate-twin-contract] [data-composer-card] button:is([aria-label="发送消息"], [aria-label="Send message"]):not(:disabled)::before {
   position: absolute;
   inset: 18%;
   z-index: -1;
@@ -189,9 +189,15 @@ body[data-dsh-fate-twin-contract] [data-composer-card] button:is([aria-label="�
   transition: opacity 160ms ease, transform 160ms ease;
 }
 
-body[data-dsh-fate-twin-contract] [data-composer-card] button:is([aria-label="发送消息"], [aria-label="Send message"]):hover::before {
+body[data-dsh-fate-twin-contract] [data-composer-card] button:is([aria-label="发送消息"], [aria-label="Send message"]):not(:disabled):hover::before {
   opacity: 0.76;
   transform: scale(1) rotate(0);
+}
+
+body[data-dsh-fate-twin-contract] [data-composer-card] button:is([aria-label="发送消息"], [aria-label="Send message"]):disabled {
+  cursor: not-allowed;
+  opacity: 0.56;
+  box-shadow: none;
 }
 
 body[data-dsh-fate-twin-contract] :is(pre, [class*="_codeBlock"], [class*="CodeBlock"]) {
@@ -201,14 +207,14 @@ body[data-dsh-fate-twin-contract] :is(pre, [class*="_codeBlock"], [class*="CodeB
   backdrop-filter: none;
 }
 
-body[data-dsh-fate-twin-contract] :is([aria-busy="true"], [data-loading="true"], [data-loading], [class*="_spinner"], [class*="Spinner"]) {
+body[data-dsh-fate-twin-contract] :is([role="progressbar"], [class*="_spinner"], [class*="_loadingIndicator"], [aria-busy="true"] :is([role="progressbar"], [class*="_spinner"], [class*="_loadingIndicator"]), [data-loading="true"] :is([role="progressbar"], [class*="_spinner"], [class*="_loadingIndicator"])) {
   animation: fate-contract-pulse 2.4s ease-in-out infinite;
 }
 
 @keyframes fate-contract-pulse {
-  from { opacity: 0.58; filter: saturate(86%); }
-  50% { opacity: 1; filter: saturate(112%); }
-  to { opacity: 0.58; filter: saturate(86%); }
+  from { opacity: 0.68; transform: scale(0.985); }
+  50% { opacity: 1; transform: scale(1.015); }
+  to { opacity: 0.68; transform: scale(0.985); }
 }
 
 body[data-dsh-fate-twin-contract] * {

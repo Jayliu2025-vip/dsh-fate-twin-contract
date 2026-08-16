@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { mkdir, readFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -19,9 +20,46 @@ function fromRoot(filePath) {
   return path.relative(root, filePath).split(path.sep).join('/');
 }
 
-async function installPlugin(page, bundle, { dark = false } = {}) {
+function sha256(bytes) {
+  return createHash('sha256').update(bytes).digest('hex');
+}
+
+async function waitForStableRender(page) {
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await new Promise((resolve) => {
+      requestAnimationFrame(() => requestAnimationFrame(resolve));
+    });
+  });
+}
+
+async function installPlugin(
+  page,
+  bundle,
+  { dark = false, fallbackOnly = false, stableOnly = false } = {},
+) {
   if (dark) {
     await page.locator('body').evaluate((body) => body.setAttribute('data-ds-dark-theme', ''));
+  }
+
+  if (fallbackOnly) {
+    await page.evaluate(() => {
+      for (const pane of document.querySelectorAll('[data-pane]')) pane.removeAttribute('data-pane');
+      for (const row of document.querySelectorAll('[data-session-row]')) {
+        row.removeAttribute('data-session-row');
+        row.removeAttribute('aria-selected');
+      }
+    });
+  }
+
+  if (stableOnly) {
+    await page.evaluate(() => {
+      for (const element of document.querySelectorAll('[class*="smoke_"]')) {
+        for (const className of [...element.classList]) {
+          if (className.startsWith('smoke_')) element.classList.remove(className);
+        }
+      }
+    });
   }
 
   await page.evaluate(() => {
@@ -61,17 +99,44 @@ async function assertDesktop(page, mode) {
     const owner = body.getAttribute('data-dsh-fate-twin-contract');
     const computed = getComputedStyle(body);
     const edgePanes = [
-      document.querySelector('[data-pane="sidebar"]'),
-      document.querySelector('[data-pane="details"]'),
+      document.querySelector('.fixtureSidebar, ._sidebarCol'),
+      document.querySelector('.fixtureDetails, .detailsCol'),
     ];
+    const sidebar = getComputedStyle(document.querySelector('.fixtureSidebar, ._sidebarCol'));
+    const center = getComputedStyle(document.querySelector('.fixtureCenter, .centerCol'));
+    const details = getComputedStyle(document.querySelector('.fixtureDetails, .detailsCol'));
+    const selectedSession = getComputedStyle(
+      document.querySelector('.fixtureSessionRow.smoke_selected, .sessionList > :first-child'),
+    );
     return {
       owner,
       brand: computed.getPropertyValue('--dsw-alias-brand-primary').trim().toLowerCase(),
       backgroundImage: computed.backgroundImage,
       noHorizontalOverflow: document.documentElement.scrollWidth <= window.innerWidth,
       styleOwned: Boolean(style && style.dataset.owner === owner),
-      edgePaneAlphas: edgePanes.map((pane) => alpha(getComputedStyle(pane).backgroundColor)),
-      edgePaneBackdrops: edgePanes.map((pane) => getComputedStyle(pane).backdropFilter),
+      edgePaneLayerAlphas: edgePanes.map((pane) => alpha(getComputedStyle(pane).backgroundColor)),
+      edgePaneBackdropFilters: edgePanes.map((pane) => getComputedStyle(pane).backdropFilter),
+      stablePaneHookCount: document.querySelectorAll('[data-pane]').length,
+      stableSessionHookCount: document.querySelectorAll(
+        '.sessionList [data-session-row], .sessionList [aria-selected]',
+      ).length,
+      fallbackClassCount: document.querySelectorAll('[class*="smoke_"]').length,
+      paneTreatment: {
+        sidebarBackgroundImage: sidebar.backgroundImage,
+        sidebarBorderWidth: sidebar.borderRightWidth,
+        sidebarBorderStyle: sidebar.borderRightStyle,
+        centerBackgroundColor: center.backgroundColor,
+        centerBorderWidth: center.borderLeftWidth,
+        detailsBackgroundImage: details.backgroundImage,
+        detailsBorderWidth: details.borderLeftWidth,
+        detailsBorderStyle: details.borderLeftStyle,
+      },
+      selectedSessionTreatment: {
+        backgroundColor: selectedSession.backgroundColor,
+        borderWidth: selectedSession.borderLeftWidth,
+        borderStyle: selectedSession.borderLeftStyle,
+        borderColor: selectedSession.borderLeftColor,
+      },
     };
   });
 
@@ -81,38 +146,101 @@ async function assertDesktop(page, mode) {
   assert.equal(state.noHorizontalOverflow, true, `${mode} must not overflow horizontally`);
   assert.equal(state.styleOwned, true, `${mode} injected style must be owned`);
   assert.ok(
-    state.edgePaneAlphas.every((alpha) => alpha >= 0.58 && alpha <= 0.68),
-    `${mode} edge panes must keep the character art visible without sacrificing readability`,
+    state.edgePaneLayerAlphas.every((alpha) => alpha >= 0.58 && alpha <= 0.68),
+    `${mode} edge pane treatment must retain the intended translucent layer contract`,
   );
   assert.ok(
-    state.edgePaneBackdrops.every((backdrop) => {
+    state.edgePaneBackdropFilters.every((backdrop) => {
       const blur = backdrop.match(/blur\(([\d.]+)px\)/);
       return blur && Number.parseFloat(blur[1]) <= 6;
     }),
-    `${mode} edge panes must not blur the character silhouettes away`,
+    `${mode} edge pane treatment must keep its restrained backdrop-filter contract`,
   );
+  if (mode === 'dark') {
+    assert.equal(state.stablePaneHookCount, 0, 'dark route must exercise hashed pane-class fallbacks');
+    assert.equal(state.stableSessionHookCount, 0, 'dark route must exercise hashed session-class fallbacks');
+    assert.ok(state.fallbackClassCount > 0, 'dark route must retain representative hashed fallback classes');
+  } else {
+    assert.equal(state.stablePaneHookCount, 3, 'light route must retain stable pane hooks');
+    assert.ok(state.stableSessionHookCount > 0, 'light route must retain stable session hooks');
+    assert.equal(state.fallbackClassCount, 0, 'light route must exercise stable hooks without class fallbacks');
+  }
+
+  assert.notEqual(state.paneTreatment.sidebarBackgroundImage, 'none', `${mode} sidebar must be themed`);
+  assert.equal(state.paneTreatment.sidebarBorderWidth, '1px', `${mode} sidebar border must be themed`);
+  assert.equal(state.paneTreatment.sidebarBorderStyle, 'solid', `${mode} sidebar border must be visible`);
+  assert.notEqual(state.paneTreatment.centerBackgroundColor, 'rgba(0, 0, 0, 0)', `${mode} center must be themed`);
+  assert.equal(state.paneTreatment.centerBorderWidth, '1px', `${mode} center border must be themed`);
+  assert.notEqual(state.paneTreatment.detailsBackgroundImage, 'none', `${mode} details pane must be themed`);
+  assert.equal(state.paneTreatment.detailsBorderWidth, '1px', `${mode} details border must be themed`);
+  assert.equal(state.paneTreatment.detailsBorderStyle, 'solid', `${mode} details border must be visible`);
+  assert.notEqual(state.selectedSessionTreatment.backgroundColor, 'rgba(0, 0, 0, 0)', `${mode} selected session must be themed`);
+  assert.equal(state.selectedSessionTreatment.borderWidth, '2px', `${mode} selected session border must be themed`);
+  assert.equal(state.selectedSessionTreatment.borderStyle, 'solid', `${mode} selected session border must be visible`);
+  assert.notEqual(state.selectedSessionTreatment.borderColor, 'rgba(0, 0, 0, 0)', `${mode} selected session border needs color`);
+}
+
+async function assertVisibleKeyboardFocus(page, label) {
+  await page.evaluate(() => {
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  });
+  await page.keyboard.press('Tab');
+  const focus = await page.evaluate(() => {
+    const element = document.activeElement;
+    const computed = getComputedStyle(element);
+    return {
+      tagName: element?.tagName,
+      outlineStyle: computed.outlineStyle,
+      outlineWidth: computed.outlineWidth,
+    };
+  });
+  assert.ok(['BUTTON', 'TEXTAREA'].includes(focus.tagName), `${label} keyboard focus must land on a control`);
+  assert.notEqual(focus.outlineStyle, 'none', `${label} focus outline must be visible`);
+  assert.ok(Number.parseFloat(focus.outlineWidth) >= 2, `${label} focus outline must be at least 2px`);
+  await page.evaluate(() => document.activeElement?.blur());
 }
 
 async function assertDisposed(page, label) {
   const state = await page.evaluate(() => ({
     bodyOwner: document.body.hasAttribute('data-dsh-fate-twin-contract'),
-    ownedStyle: Boolean(document.querySelector('#dsh-fate-twin-contract-style[data-owner]')),
+    styleExists: Boolean(document.querySelector('#dsh-fate-twin-contract-style')),
   }));
   assert.equal(state.bodyOwner, false, `${label} cleanup must remove the body owner`);
-  assert.equal(state.ownedStyle, false, `${label} cleanup must remove the owned style`);
+  assert.equal(state.styleExists, false, `${label} cleanup must remove the style element`);
 }
 
 async function saveBodyScreenshot(page, destination, options) {
-  const png = await page.locator('body').screenshot({ type: 'png' });
-  await sharp(png).webp(options).toFile(destination);
+  await waitForStableRender(page);
+  const firstPng = await page.locator('body').screenshot({
+    animations: 'disabled',
+    caret: 'hide',
+    type: 'png',
+  });
+  await waitForStableRender(page);
+  const secondPng = await page.locator('body').screenshot({
+    animations: 'disabled',
+    caret: 'hide',
+    type: 'png',
+  });
+  assert.equal(sha256(firstPng), sha256(secondPng), 'two captures of the stable page state must match');
+
+  const firstWebp = await sharp(firstPng).webp(options).toBuffer();
+  const secondWebp = await sharp(secondPng).webp(options).toBuffer();
+  assert.equal(sha256(firstWebp), sha256(secondWebp), 'sharp WebP encoding must be deterministic');
+  await writeFile(destination, firstWebp);
 }
 
 async function runDesktop(browser, fixture, bundle, mode) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   try {
     await page.setContent(fixture, { waitUntil: 'load' });
-    await installPlugin(page, bundle, { dark: mode === 'dark' });
+    await installPlugin(page, bundle, {
+      dark: mode === 'dark',
+      fallbackOnly: mode === 'dark',
+      stableOnly: mode === 'light',
+    });
     await assertDesktop(page, mode);
+    await assertVisibleKeyboardFocus(page, mode);
     await saveBodyScreenshot(page, path.join(outputDirectory, `${mode}.webp`), {
       quality: 86,
       effort: 5,
@@ -168,9 +296,10 @@ async function runForcedColors(browser, fixture, bundle) {
   try {
     await page.setContent(fixture, { waitUntil: 'load' });
     await installPlugin(page, bundle);
+    await assertVisibleKeyboardFocus(page, 'forced colors');
     const state = await page.evaluate(() => {
       const composer = document.querySelector('[data-composer-card]');
-      const panes = [...document.querySelectorAll('[data-pane]')];
+      const panes = [...document.querySelectorAll('.fixturePane')];
       return {
         bodyBackgroundImage: getComputedStyle(document.body).backgroundImage,
         bodyBackgroundColor: getComputedStyle(document.body).backgroundColor,

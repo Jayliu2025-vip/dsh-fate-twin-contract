@@ -20,9 +20,9 @@
         width: 100%;
         min-height: 100vh;
       }
-      ._sidebarCol, .centerCol, .detailsCol { min-width: 0; min-height: 100vh; }
-      ._sidebarCol, .detailsCol { padding: 24px 18px; }
-      ._sidebarCol { display: flex; flex-direction: column; gap: 24px; }
+      .fixtureSidebar, .fixtureCenter, .fixtureDetails { min-width: 0; min-height: 100vh; }
+      .fixtureSidebar, .fixtureDetails { padding: 24px 18px; }
+      .fixtureSidebar { display: flex; flex-direction: column; gap: 24px; }
       .brand { display: flex; align-items: center; gap: 12px; }
       .brandMark {
         display: grid;
@@ -60,13 +60,13 @@
         letter-spacing: .08em;
       }
       .sessionList, .tree { display: grid; gap: 5px; }
-      [data-session-row], [data-tree-row] {
+      .fixtureSessionRow, .fixtureTreeRow {
         padding: 9px 10px;
         border-radius: 7px;
         color: var(--dsw-alias-label-secondary, #6f6263);
         font-size: 13px;
       }
-      [data-session-row][aria-selected="true"] {
+      .fixtureSessionRow.fixtureSelected {
         color: var(--dsw-alias-label-primary, #292326);
         font-weight: 700;
       }
@@ -77,7 +77,7 @@
         color: var(--dsw-alias-label-caption, #79686c);
         font-size: 12px;
       }
-      .centerCol {
+      .fixtureCenter {
         display: grid;
         grid-template-rows: auto 1fr auto;
         max-height: 100vh;
@@ -165,7 +165,7 @@
         height: 42px;
         border-radius: 11px;
       }
-      .detailsCol { overflow: auto; }
+      .fixtureDetails { overflow: auto; }
       .detailsTitle { margin: 1px 0 22px; font-size: 14px; }
       .detailCard {
         margin-bottom: 13px;
@@ -175,12 +175,12 @@
         border-radius: 10px;
       }
       .detailCard p { margin: 0; color: var(--dsw-alias-label-secondary, #6f6263); font-size: 12px; line-height: 1.65; }
-      .tree [data-tree-row] { padding: 7px 8px; }
+      .tree .fixtureTreeRow { padding: 7px 8px; }
       .fileType { color: var(--dsw-alias-brand-text, #862b3c); font-weight: 750; }
       @media (max-width: 800px) {
         .app { grid-template-columns: minmax(0, 1fr); }
-        ._sidebarCol, .detailsCol { display: none; }
-        .centerCol { min-height: 100vh; max-height: none; }
+        .fixtureSidebar, .fixtureDetails { display: none; }
+        .fixtureCenter { min-height: 100vh; max-height: none; }
         .topbar { padding-inline: 18px; }
         .conversation { padding: 24px 18px 16px; overflow: visible; }
         .composerWrap { padding: 10px 18px 20px; }
@@ -192,7 +192,7 @@
   </head>
   <body>
     <main class="app">
-      <aside class="_sidebarCol" data-pane="sidebar">
+      <aside class="fixturePane fixtureSidebar smoke_sidebarCol" data-pane="sidebar">
         <div class="brand">
           <div class="brandMark" aria-hidden="true">T</div>
           <div>
@@ -204,16 +204,16 @@
         <nav aria-label="会话列表">
           <p class="navLabel">最近会话</p>
           <div class="sessionList">
-            <div data-session-row aria-selected="true">主题插件验证</div>
-            <div data-session-row>接口设计笔记</div>
-            <div data-session-row>本地测试清单</div>
-            <div data-session-row>发布准备</div>
+            <div class="fixtureSessionRow fixtureSelected smoke_sessionRow smoke_selected" data-session-row aria-selected="true">主题插件验证</div>
+            <div class="fixtureSessionRow smoke_sessionRow" data-session-row>接口设计笔记</div>
+            <div class="fixtureSessionRow smoke_sessionRow" data-session-row>本地测试清单</div>
+            <div class="fixtureSessionRow smoke_sessionRow" data-session-row>发布准备</div>
           </div>
         </nav>
         <div class="sidebarFooter">本地运行 · 无网络资源</div>
       </aside>
 
-      <section class="centerCol" data-pane="conversation">
+      <section class="fixturePane fixtureCenter smoke_centerCol" data-pane="conversation">
         <header class="topbar">
           <div class="topbarTitle">主题插件验证</div>
           <div class="modelBadge">DeepSeek · 本地配置</div>
@@ -260,7 +260,7 @@
         </div>
       </section>
 
-      <aside class="detailsCol" data-pane="details">
+      <aside class="fixturePane fixtureDetails smoke_detailsCol" data-pane="details">
         <p class="sectionLabel">工作区</p>
         <h2 class="detailsTitle">上下文与文件</h2>
         <section class="detailCard">
@@ -270,9 +270,9 @@
         <section class="detailCard">
           <p class="sectionLabel">文件树</p>
           <div class="tree" role="tree" aria-label="文件">
-            <div data-tree-row role="treeitem" aria-selected="true"><span class="fileType">CSS</span> theme.css</div>
-            <div data-tree-row role="treeitem"><span class="fileType">JS</span> client.js</div>
-            <div data-tree-row role="treeitem"><span class="fileType">JSON</span> skin.json</div>
+            <div class="fixtureTreeRow smoke_treeRow smoke_selected" data-tree-row role="treeitem" aria-selected="true"><span class="fileType">CSS</span> theme.css</div>
+            <div class="fixtureTreeRow smoke_treeRow" data-tree-row role="treeitem"><span class="fileType">JS</span> client.js</div>
+            <div class="fixtureTreeRow smoke_treeRow" data-tree-row role="treeitem"><span class="fileType">JSON</span> skin.json</div>
           </div>
         </section>
         <section class="detailCard">

@@ -2,7 +2,7 @@
 
 Date: 2026-08-16
 
-Status: Approved design, pending written-spec review
+Status: Approved for implementation
 
 Target: DeepSeek Harness Web GUI
 

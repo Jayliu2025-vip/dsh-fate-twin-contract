@@ -10,6 +10,15 @@ window.__ModuleLoader__.load({
     var SKIN_TITLE = 'Twin Contract · DeepSeek Harness';
     var CSS = __THEME_CSS__;
     var generation = 0;
+    var activeOwner = null;
+    var activeStyle = null;
+    var baselineTitle = null;
+
+    function logApplyError(error) {
+      if (typeof console !== 'undefined' && console.error) {
+        console.error('[dsh-fate-twin-contract] apply failed', error);
+      }
+    }
 
     function apply(ctx) {
       if (
@@ -26,11 +35,22 @@ window.__ModuleLoader__.load({
       generation += 1;
       var owner = 'dsh-fate-twin-contract:' + generation;
       var document = window.document;
-      var originalTitle = document.title;
+      var previousOwner = activeOwner;
+      var previousStyle = activeStyle;
+      var previousBodyOwner = document.body.getAttribute(BODY_ATTR);
+      var previousTitle = document.title;
+      var nextBaseline =
+        previousOwner && previousTitle === SKIN_TITLE
+          ? baselineTitle
+          : previousTitle;
       var style = null;
 
       function cleanup() {
+        if (activeOwner !== owner) return;
+
+        var ownsBody = document.body.getAttribute(BODY_ATTR) === owner;
         if (
+          activeStyle === style &&
           style &&
           style.isConnected &&
           style.dataset &&
@@ -39,36 +59,81 @@ window.__ModuleLoader__.load({
           style.remove();
         }
 
-        if (document.body.getAttribute(BODY_ATTR) === owner) {
+        if (ownsBody) {
           document.body.removeAttribute(BODY_ATTR);
         }
 
-        if (document.title === SKIN_TITLE) {
-          document.title = originalTitle;
+        if (ownsBody && document.title === SKIN_TITLE) {
+          document.title = nextBaseline;
         }
+
+        activeOwner = null;
+        activeStyle = null;
+        baselineTitle = null;
       }
 
       try {
-        var staleStyle = document.getElementById(STYLE_ID);
-        if (staleStyle) staleStyle.remove();
-
         style = document.createElement('style');
         style.id = STYLE_ID;
         style.dataset.plugin = 'dsh-fate-twin-contract';
         style.dataset.owner = owner;
         style.textContent = CSS;
-        document.head.appendChild(style);
-        document.body.setAttribute(BODY_ATTR, owner);
-        document.title = SKIN_TITLE;
 
         ctx.effect(function () {
           return cleanup;
         }, 'dsh-fate-twin-contract: scoped visual layer');
       } catch (error) {
-        cleanup();
-        if (typeof console !== 'undefined' && console.error) {
-          console.error('[dsh-fate-twin-contract] apply failed', error);
+        if (
+          style &&
+          style.isConnected &&
+          style.dataset &&
+          style.dataset.owner === owner
+        ) {
+          style.remove();
         }
+        logApplyError(error);
+        return;
+      }
+
+      var staleStyle = document.getElementById(STYLE_ID);
+      try {
+        document.head.appendChild(style);
+        document.body.setAttribute(BODY_ATTR, owner);
+        document.title = SKIN_TITLE;
+        if (staleStyle && staleStyle !== style) staleStyle.remove();
+
+        activeOwner = owner;
+        activeStyle = style;
+        baselineTitle = nextBaseline;
+      } catch (error) {
+        if (
+          style.isConnected &&
+          style.dataset &&
+          style.dataset.owner === owner
+        ) {
+          style.remove();
+        }
+
+        if (document.body.getAttribute(BODY_ATTR) === owner) {
+          if (previousBodyOwner === null) {
+            document.body.removeAttribute(BODY_ATTR);
+          } else {
+            document.body.setAttribute(BODY_ATTR, previousBodyOwner);
+          }
+        }
+
+        if (document.title === SKIN_TITLE) document.title = previousTitle;
+
+        activeOwner = previousOwner;
+        activeStyle = previousStyle;
+        if (
+          staleStyle &&
+          document.getElementById(STYLE_ID) !== staleStyle
+        ) {
+          document.head.appendChild(staleStyle);
+        }
+
+        logApplyError(error);
       }
     }
 

@@ -7,6 +7,7 @@ const bundleUrl = new URL('../lib/client.js', import.meta.url);
 
 function createHarness() {
   const bodyAttributes = new Map();
+  const errors = [];
   const nodes = new Map();
   let definition;
 
@@ -68,10 +69,16 @@ function createHarness() {
   return {
     bodyAttributes,
     document,
+    errors,
     getDefinition() {
       return definition;
     },
     nodes,
+    runtimeConsole: {
+      error(...args) {
+        errors.push(args);
+      },
+    },
     window,
   };
 }
@@ -80,7 +87,7 @@ async function loadClient() {
   const source = await readFile(bundleUrl, 'utf8');
   const harness = createHarness();
   vm.runInNewContext(source, {
-    console,
+    console: harness.runtimeConsole,
     document: harness.document,
     window: harness.window,
   });
@@ -133,7 +140,7 @@ test('apply installs one owned offline style and cleanup fully reverts it', asyn
 });
 
 test('an older disposer cannot retract a newer apply generation', async () => {
-  const { bodyAttributes, client, nodes } = await loadClient();
+  const { bodyAttributes, client, document, nodes } = await loadClient();
 
   const olderCleanup = applyClient(client);
   const olderStyle = nodes.get('dsh-fate-twin-contract-style');
@@ -154,12 +161,36 @@ test('an older disposer cannot retract a newer apply generation', async () => {
   assert.equal(nodes.get('dsh-fate-twin-contract-style'), newerStyle);
   assert.equal(newerStyle?.isConnected, true);
   assert.equal(bodyAttributes.get('data-dsh-fate-twin-contract'), newerOwner);
+  assert.equal(document.title, 'Twin Contract · DeepSeek Harness');
 
   newerCleanup();
 
   assert.equal(newerStyle?.isConnected, false);
   assert.equal(nodes.size, 0);
   assert.equal(bodyAttributes.has('data-dsh-fate-twin-contract'), false);
+  assert.equal(document.title, 'DeepSeek Harness');
+
+  newerCleanup();
+  assert.equal(document.title, 'DeepSeek Harness');
+});
+
+test('disposing the newer generation first retires the layer and makes the older disposer inert', async () => {
+  const { bodyAttributes, client, document, nodes } = await loadClient();
+
+  const olderCleanup = applyClient(client);
+  const newerCleanup = applyClient(client);
+
+  newerCleanup();
+
+  assert.equal(nodes.size, 0);
+  assert.equal(bodyAttributes.has('data-dsh-fate-twin-contract'), false);
+  assert.equal(document.title, 'DeepSeek Harness');
+
+  olderCleanup();
+
+  assert.equal(nodes.size, 0);
+  assert.equal(bodyAttributes.has('data-dsh-fate-twin-contract'), false);
+  assert.equal(document.title, 'DeepSeek Harness');
 });
 
 test('cleanup preserves a later DSH session title', async () => {
@@ -170,4 +201,48 @@ test('cleanup preserves a later DSH session title', async () => {
   cleanup();
 
   assert.equal(document.title, 'Current session · DeepSeek Harness');
+});
+
+test('a replacement carries forward the latest authoritative DSH title', async () => {
+  const { client, document } = await loadClient();
+  const olderCleanup = applyClient(client);
+
+  document.title = 'Current session · DeepSeek Harness';
+  const newerCleanup = applyClient(client);
+  assert.equal(document.title, 'Twin Contract · DeepSeek Harness');
+
+  olderCleanup();
+  assert.equal(document.title, 'Twin Contract · DeepSeek Harness');
+
+  newerCleanup();
+  assert.equal(document.title, 'Current session · DeepSeek Harness');
+});
+
+test('a failed replacement effect registration leaves the active generation fully intact', async () => {
+  const { bodyAttributes, client, document, errors, nodes } = await loadClient();
+  const firstCleanup = applyClient(client);
+  const firstStyle = nodes.get('dsh-fate-twin-contract-style');
+  const firstOwner = bodyAttributes.get('data-dsh-fate-twin-contract');
+
+  client.apply({
+    effect(dispose) {
+      assert.equal(typeof dispose(), 'function');
+      throw new Error('effect registration rejected');
+    },
+  });
+
+  assert.equal(nodes.size, 1);
+  assert.equal(nodes.get('dsh-fate-twin-contract-style'), firstStyle);
+  assert.equal(firstStyle?.isConnected, true);
+  assert.equal(firstStyle?.dataset.owner, firstOwner);
+  assert.equal(bodyAttributes.get('data-dsh-fate-twin-contract'), firstOwner);
+  assert.equal(document.title, 'Twin Contract · DeepSeek Harness');
+  assert.equal(errors.length, 1);
+  assert.equal(errors[0][0], '[dsh-fate-twin-contract] apply failed');
+
+  firstCleanup();
+
+  assert.equal(nodes.size, 0);
+  assert.equal(bodyAttributes.has('data-dsh-fate-twin-contract'), false);
+  assert.equal(document.title, 'DeepSeek Harness');
 });

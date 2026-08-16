@@ -4,12 +4,14 @@ import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { gzipSync } from 'node:zlib';
 
-import {
+import * as integrity from '../scripts/check.mjs';
+
+const {
   assertCordisInsertion,
   decodeEmbeddedWebps,
   detectSensitiveLeak,
   parseNpmPackArchive,
-} from '../scripts/check.mjs';
+} = integrity;
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 
@@ -204,4 +206,26 @@ test('package integrity checker accepts the built offline skin package', async (
 
   assert.equal(result.code, 0, `checker exited with ${result.code ?? result.signal}\n${output}`);
   assert.match(output, /package integrity checks passed/);
+});
+
+test('release integrity gate distinguishes repository-only files from packed files', () => {
+  assert.deepEqual(integrity.requiredRepositoryPaths, [
+    '.github/workflows/ci.yml',
+    'docs/release-notes/v0.1.0.md',
+  ]);
+  assert.deepEqual(integrity.requiredPackedPaths, [
+    'package.json',
+    'lib/index.js',
+    'lib/client.js',
+    'skin.json',
+    'cordis.patch.yml',
+    'assets/preview/light.webp',
+    'assets/preview/dark.webp',
+    'README.md',
+    'README.en.md',
+    'CHANGELOG.md',
+    'SECURITY.md',
+    'LICENSE',
+    'NOTICE.md',
+  ]);
 });

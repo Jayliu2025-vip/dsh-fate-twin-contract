@@ -13,12 +13,24 @@ const scriptPath = fileURLToPath(import.meta.url);
 const root = path.resolve(path.dirname(scriptPath), '..');
 const maxRuntimeAssetBytes = 700 * 1024;
 const maxUnpackedBytes = 3 * 1024 * 1024;
-const requiredShippedPaths = [
+export const requiredRepositoryPaths = [
+  '.github/workflows/ci.yml',
+  'docs/release-notes/v0.1.0.md',
+];
+export const requiredPackedPaths = [
   'package.json',
   'lib/index.js',
   'lib/client.js',
   'skin.json',
   'cordis.patch.yml',
+  'assets/preview/light.webp',
+  'assets/preview/dark.webp',
+  'README.md',
+  'README.en.md',
+  'CHANGELOG.md',
+  'SECURITY.md',
+  'LICENSE',
+  'NOTICE.md',
 ];
 
 export function detectSensitiveLeak(text) {
@@ -303,7 +315,10 @@ export async function main() {
   assert.equal(pkg.name, skin.package, 'package.json name must match skin.json package');
   assert.equal(pkg.dsh?.bundle?.patch, './cordis.patch.yml', 'DSH patch path must be stable');
   assertCordisInsertion(patch, pkg.name, skin.wiring.id);
-  await Promise.all(requiredShippedPaths.slice(1).map((file) => access(fromRoot(file))));
+  await Promise.all(
+    [...requiredRepositoryPaths, ...requiredPackedPaths]
+      .map((file) => access(fromRoot(file))),
+  );
 
   for (const file of [
     'assets/runtime/twin-contract-light.webp',
@@ -323,7 +338,7 @@ export async function main() {
 
     assert.ok(Array.isArray(pack.files), 'npm pack must report files');
     const packFilePaths = new Set(pack.files.map((file) => normalizePackJsonPath(file.path)));
-    for (const requiredPath of requiredShippedPaths) {
+    for (const requiredPath of requiredPackedPaths) {
       assert.ok(packFilePaths.has(requiredPath), `npm pack metadata is missing ${requiredPath}`);
     }
 
@@ -332,7 +347,7 @@ export async function main() {
     const archivePath = path.resolve(packDirectory, pack.filename);
     assert.equal(path.dirname(archivePath), packDirectory, 'npm pack archive escaped its destination');
     const archiveEntries = parseNpmPackArchive(await readFile(archivePath));
-    for (const requiredPath of requiredShippedPaths) {
+    for (const requiredPath of requiredPackedPaths) {
       assert.ok(archiveEntries.has(requiredPath), `packed archive is missing ${requiredPath}`);
     }
 

@@ -8,4 +8,3 @@ All notable changes to this project are documented here.
 - Added an ownership-safe, reversible client lifecycle for the DSH Web GUI skin.
 - Added responsive and accessibility behavior for mobile, reduced motion, and forced colors.
 - Added offline package integrity checks and synthetic visual verification fixtures.
-

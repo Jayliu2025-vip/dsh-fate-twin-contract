@@ -69,4 +69,3 @@ npm run pack:check
 ## 许可与声明
 
 代码和 CSS 以 MIT License 发布。人物美术不属于 MIT 许可范围；使用或再分发前请阅读 [NOTICE.md](NOTICE.md)。
-

@@ -69,4 +69,3 @@ npm run pack:check
 ## License and notice
 
 Code and CSS are released under the MIT License. Artwork is excluded from the MIT grant; read [NOTICE.md](NOTICE.md) before use or redistribution.
-

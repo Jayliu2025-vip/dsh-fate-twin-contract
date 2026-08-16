@@ -93,8 +93,22 @@ test('license and notice keep code rights separate from original generated fan a
   ]) {
     assert.ok(notice.includes(required), `NOTICE.md is missing ${required}`);
   }
-  assert.match(notice, /original generated fan artwork/i);
-  assert.match(notice, /not included in the MIT License/i);
+  assert.match(
+    notice,
+    /character artwork under `assets\/source` and `assets\/runtime` is original generated fan artwork created for this plugin/i,
+  );
+  assert.match(
+    notice,
+    /images under `assets\/preview` are project-generated composite screenshots of the synthetic UI containing that fan artwork/i,
+  );
+  assert.match(
+    notice,
+    /because they incorporate the excluded character artwork, the preview images are also not included in the MIT code and CSS grant/i,
+  );
+  assert.doesNotMatch(
+    notice,
+    /images under[^.]*assets\/source[^.]*assets\/runtime[^.]*assets\/preview[^.]*original generated fan artwork/i,
+  );
   assert.match(notice, /only as part of (?:an )?(?:unchanged or modified )?plugin/i);
   assert.match(notice, /not (?:be )?extract(?:ed)? or sell|must not be extracted or sold/i);
   assert.match(notice, /no official screenshots/i);

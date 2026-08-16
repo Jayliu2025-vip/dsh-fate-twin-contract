@@ -20,6 +20,17 @@ window.__ModuleLoader__.load({
       }
     }
 
+    function isOwnedStyle(node) {
+      return !!(
+        node &&
+          String(node.tagName).toUpperCase() === 'STYLE' &&
+          node.dataset &&
+          node.dataset.plugin === 'dsh-fate-twin-contract' &&
+          typeof node.dataset.owner === 'string' &&
+          node.dataset.owner.trim()
+      );
+    }
+
     function apply(ctx) {
       if (
         !ctx ||
@@ -32,9 +43,12 @@ window.__ModuleLoader__.load({
         return;
       }
 
+      var document = window.document;
+      var staleStyle = document.getElementById(STYLE_ID);
+      if (staleStyle && !isOwnedStyle(staleStyle)) return;
+
       generation += 1;
       var owner = 'dsh-fate-twin-contract:' + generation;
-      var document = window.document;
       var previousOwner = activeOwner;
       var previousStyle = activeStyle;
       var previousBodyOwner = document.body.getAttribute(BODY_ATTR);
@@ -95,7 +109,6 @@ window.__ModuleLoader__.load({
         return;
       }
 
-      var staleStyle = document.getElementById(STYLE_ID);
       try {
         document.head.appendChild(style);
         document.body.setAttribute(BODY_ATTR, owner);

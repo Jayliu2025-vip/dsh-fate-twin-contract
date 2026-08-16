@@ -30,12 +30,11 @@ function createHarness() {
     body,
     title: 'DeepSeek Harness',
     createElement(tagName) {
-      assert.equal(tagName, 'style');
-
       const node = {
         dataset: {},
         id: '',
         isConnected: false,
+        tagName: String(tagName).toUpperCase(),
         textContent: '',
         remove() {
           this.isConnected = false;
@@ -244,5 +243,85 @@ test('a failed replacement effect registration leaves the active generation full
 
   assert.equal(nodes.size, 0);
   assert.equal(bodyAttributes.has('data-dsh-fate-twin-contract'), false);
+  assert.equal(document.title, 'DeepSeek Harness');
+});
+
+test('apply preserves a foreign element that collides with the skin style id', async () => {
+  const { bodyAttributes, client, document, nodes } = await loadClient();
+  const foreignNode = document.createElement('div');
+  foreignNode.id = 'dsh-fate-twin-contract-style';
+  foreignNode.dataset.plugin = 'dsh-fate-twin-contract';
+  foreignNode.dataset.owner = 'foreign-div-owner';
+  document.head.appendChild(foreignNode);
+  document.body.setAttribute('data-host-state', 'unchanged');
+  let effectCalls = 0;
+
+  client.apply({
+    effect() {
+      effectCalls += 1;
+    },
+  });
+
+  assert.equal(effectCalls, 0);
+  assert.equal(nodes.size, 1);
+  assert.equal(nodes.get('dsh-fate-twin-contract-style'), foreignNode);
+  assert.equal(foreignNode.isConnected, true);
+  assert.equal(foreignNode.tagName, 'DIV');
+  assert.equal(bodyAttributes.get('data-host-state'), 'unchanged');
+  assert.equal(bodyAttributes.has('data-dsh-fate-twin-contract'), false);
+  assert.equal(document.title, 'DeepSeek Harness');
+});
+
+test('apply preserves unowned and differently owned style-id collisions', async () => {
+  const collisions = [
+    {},
+    { plugin: 'another-plugin', owner: 'another-owner' },
+    { plugin: 'dsh-fate-twin-contract', owner: '' },
+  ];
+
+  for (const dataset of collisions) {
+    const { bodyAttributes, client, document, nodes } = await loadClient();
+    const foreignStyle = document.createElement('style');
+    foreignStyle.id = 'dsh-fate-twin-contract-style';
+    Object.assign(foreignStyle.dataset, dataset);
+    document.head.appendChild(foreignStyle);
+    let effectCalls = 0;
+
+    client.apply({
+      effect() {
+        effectCalls += 1;
+      },
+    });
+
+    assert.equal(effectCalls, 0);
+    assert.equal(nodes.size, 1);
+    assert.equal(nodes.get('dsh-fate-twin-contract-style'), foreignStyle);
+    assert.equal(foreignStyle.isConnected, true);
+    assert.equal(foreignStyle.tagName, 'STYLE');
+    assert.equal(bodyAttributes.has('data-dsh-fate-twin-contract'), false);
+    assert.equal(document.title, 'DeepSeek Harness');
+  }
+});
+
+test('apply replaces a pre-existing style with this plugin ownership marker', async () => {
+  const { bodyAttributes, client, document, nodes } = await loadClient();
+  const ownedStyle = document.createElement('style');
+  ownedStyle.id = 'dsh-fate-twin-contract-style';
+  ownedStyle.dataset.plugin = 'dsh-fate-twin-contract';
+  ownedStyle.dataset.owner = 'stale-plugin-owner';
+  document.head.appendChild(ownedStyle);
+
+  const cleanup = applyClient(client);
+  const replacement = nodes.get('dsh-fate-twin-contract-style');
+
+  assert.notEqual(replacement, ownedStyle);
+  assert.equal(ownedStyle.isConnected, false);
+  assert.equal(replacement?.tagName, 'STYLE');
+  assert.equal(replacement?.dataset.plugin, 'dsh-fate-twin-contract');
+  assert.ok(replacement?.dataset.owner);
+  assert.equal(bodyAttributes.get('data-dsh-fate-twin-contract'), replacement?.dataset.owner);
+
+  cleanup();
+  assert.equal(nodes.size, 0);
   assert.equal(document.title, 'DeepSeek Harness');
 });
